@@ -42,19 +42,32 @@ class RecordsManager {
 
     // Ajouter un nouveau média
     addMedia(mediaData) {
+        // Prévention des doublons
+        const normalizedTitle = mediaData.title.trim().toLowerCase();
+        const exists = this.media.some(m => m.title.trim().toLowerCase() === normalizedTitle && m.category === mediaData.category);
+
+        if (exists) {
+            throw new Error(`Le média "${mediaData.title}" existe déjà dans la catégorie ${mediaData.category}.`);
+        }
+
         const newMedia = {
             id: this.generateId(),
-            title: mediaData.title,
+            title: mediaData.title.trim(),
             category: mediaData.category,
             rating: parseFloat(mediaData.rating) || 0,
             image: mediaData.image || '',
             notes: mediaData.notes || '',
+            synopsis: mediaData.synopsis || '',
+            genres: mediaData.genres || [],
+            status: mediaData.status || 'Terminé',
+            pinned: mediaData.pinned || false,
             favorite: mediaData.favorite || false,
             dateAdded: new Date().toISOString()
         };
-        
+
         this.media.push(newMedia);
         this.saveMedia();
+        this.clearDraft(); // Nettoyer le brouillon après ajout
         return newMedia;
     }
 
@@ -62,18 +75,23 @@ class RecordsManager {
     updateMedia(id, mediaData) {
         const index = this.media.findIndex(m => m.id === id);
         if (index === -1) return false;
-        
+
         this.media[index] = {
             ...this.media[index],
-            title: mediaData.title,
+            title: mediaData.title.trim(),
             category: mediaData.category,
             rating: parseFloat(mediaData.rating) || 0,
             image: mediaData.image || '',
             notes: mediaData.notes || '',
-            favorite: mediaData.favorite || false
+            synopsis: mediaData.synopsis || this.media[index].synopsis,
+            genres: mediaData.genres || this.media[index].genres,
+            status: mediaData.status || this.media[index].status,
+            pinned: mediaData.pinned !== undefined ? mediaData.pinned : this.media[index].pinned,
+            favorite: mediaData.favorite !== undefined ? mediaData.favorite : this.media[index].favorite
         };
-        
+
         this.saveMedia();
+        this.clearDraft(); // Nettoyer le brouillon
         return this.media[index];
     }
 
@@ -81,7 +99,7 @@ class RecordsManager {
     deleteMedia(id) {
         const index = this.media.findIndex(m => m.id === id);
         if (index === -1) return false;
-        
+
         this.media.splice(index, 1);
         this.saveMedia();
         return true;
@@ -91,7 +109,7 @@ class RecordsManager {
     toggleFavorite(id) {
         const media = this.getMediaById(id);
         if (!media) return false;
-        
+
         media.favorite = !media.favorite;
         this.saveMedia();
         return media.favorite;
@@ -139,56 +157,56 @@ class RecordsManager {
                 id: 'first_media',
                 title: 'Premier pas',
                 description: 'Ajouter votre premier média',
-                icon: '🎬',
+                icon: '<i class="fas fa-video"></i>',
                 unlocked: stats.total >= 1
             },
             {
                 id: 'ten_media',
                 title: 'Collectionneur',
                 description: 'Ajouter 10 médias',
-                icon: '📚',
+                icon: '<i class="fas fa-book"></i>',
                 unlocked: stats.total >= 10
             },
             {
                 id: 'fifty_media',
                 title: 'Bibliothécaire',
                 description: 'Ajouter 50 médias',
-                icon: '🏛️',
+                icon: '<i class="fas fa-landmark"></i>',
                 unlocked: stats.total >= 50
             },
             {
                 id: 'hundred_media',
                 title: 'Archiviste légendaire',
                 description: 'Ajouter 100 médias',
-                icon: '🏆',
+                icon: '<i class="fas fa-trophy"></i>',
                 unlocked: stats.total >= 100
             },
             {
                 id: 'first_favorite',
                 title: 'Coup de cœur',
                 description: 'Marquer un média en favori',
-                icon: '❤️',
+                icon: '<i class="fas fa-heart"></i>',
                 unlocked: stats.favorites >= 1
             },
             {
                 id: 'five_favorites',
                 title: 'Passionné',
                 description: 'Avoir 5 favoris',
-                icon: '🌟',
+                icon: '<i class="fas fa-star" style="color:var(--warning-color);"></i>',
                 unlocked: stats.favorites >= 5
             },
             {
                 id: 'high_rating',
                 title: 'Critique exigeant',
                 description: 'Noter 5 médias avec 9/10 ou plus',
-                icon: '⭐',
+                icon: '<i class="fas fa-certificate"></i>',
                 unlocked: this.media.filter(m => m.rating >= 9).length >= 5
             },
             {
                 id: 'diverse',
                 title: 'Éclectique',
                 description: 'Avoir au moins 5 catégories différentes',
-                icon: '🎭',
+                icon: '<i class="fas fa-masks-theater"></i>',
                 unlocked: Object.keys(stats.byCategory).length >= 5
             }
         ];
@@ -209,25 +227,45 @@ class RecordsManager {
 
     loadTheme() {
         try {
-            return localStorage.getItem(THEME_KEY) || 'dark';
+            return localStorage.getItem(THEME_KEY) || 'glassmorphism'; // Modifier défaut
         } catch (error) {
             console.error('Erreur lors du chargement du thème:', error);
-            return 'dark';
+            return 'glassmorphism';
         }
     }
 
     // Exporter toutes les données (pour backup)
     exportData() {
-        return {
-            media: this.media,
-            theme: this.loadTheme(),
-            exportDate: new Date().toISOString()
-        };
+        try {
+            const dataObj = {
+                media: this.media,
+                theme: this.loadTheme(),
+                exportDate: new Date().toISOString()
+            };
+            const dataStr = JSON.stringify(dataObj, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", url);
+            downloadAnchorNode.setAttribute("download", "lorevault_backup.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+            return true;
+        } catch (e) {
+            console.error("Erreur Export", e);
+            return false;
+        }
     }
 
     // Importer des données (pour restauration)
-    importData(data) {
+    async importData(file) {
         try {
+            const text = await file.text();
+            const data = JSON.parse(text);
             if (data.media && Array.isArray(data.media)) {
                 this.media = data.media;
                 this.saveMedia();
@@ -250,6 +288,28 @@ class RecordsManager {
             return true;
         }
         return false;
+    }
+
+    // --- Auto-Save Brouillon ---
+    saveDraft(draftData) {
+        try {
+            localStorage.setItem(STORAGE_KEY + '_draft', JSON.stringify(draftData));
+        } catch (error) {
+            console.error('Erreur sauvegarde brouillon:', error);
+        }
+    }
+
+    loadDraft() {
+        try {
+            const draft = localStorage.getItem(STORAGE_KEY + '_draft');
+            return draft ? JSON.parse(draft) : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    clearDraft() {
+        localStorage.removeItem(STORAGE_KEY + '_draft');
     }
 }
 

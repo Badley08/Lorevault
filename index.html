@@ -1,84 +1,191 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LoreVault - Catalogue personnel de médias stocké localement. Aucune donnée envoyée sur Internet.">
+    <meta name="description"
+        content="LoreVault - Catalogue personnel de médias stocké localement. Aucune donnée envoyée sur Internet.">
     <meta name="theme-color" content="#4F46E5">
     <title>LoreVault - Catalogue Média Privé</title>
-    
+
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="lorevault.png" type="image/png">
-    
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
+
     <!-- Custom Styles -->
+    <link rel="stylesheet" href="tailwind.css">
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-    <!-- Header -->
-    <header class="header">
-        <div class="container">
-            <div class="header-content">
-                <div class="logo">
-                    <i class="fas fa-book-open"></i>
-                    <h1>LoreVault</h1>
+    <!-- App Layout -->
+    <div class="app-layout">
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-book-open logo-icon"></i>
+                <h1 class="logo-text">LoreVault</h1>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul id="category-nav">
+                    <li class="nav-item active" data-category="all">
+                        <i class="fas fa-layer-group"></i> <span>Toute la collection</span>
+                    </li>
+                    <li class="nav-item" data-category="Anime">
+                        <i class="fas fa-tv"></i> <span>Anime</span>
+                    </li>
+                    <li class="nav-item" data-category="Manga">
+                        <i class="fas fa-book-open"></i> <span>Manga</span>
+                    </li>
+                    <li class="nav-item" data-category="Série">
+                        <i class="fas fa-film"></i> <span>Séries TV</span>
+                    </li>
+                    <li class="nav-item" data-category="Film">
+                        <i class="fas fa-ticket-alt"></i> <span>Films</span>
+                    </li>
+                    <li class="nav-item" data-category="Livre">
+                        <i class="fas fa-book"></i> <span>Livres</span>
+                    </li>
+                    <li class="nav-separator"></li>
+                    <!-- We keep favorites logic in the sort or as a direct filter, but UI wise it's better as a link -->
+                    <li class="nav-item" data-sort="favorites">
+                        <i class="fas fa-heart" style="color:var(--danger-color)"></i> <span>Mes Favoris</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="stats-toggle" class="sidebar-btn" title="Statistiques">
+                    <i class="fas fa-chart-bar"></i> <span>Statistiques</span>
+                </button>
+                <button id="settings-toggle" class="sidebar-btn" title="Paramètres">
+                    <i class="fas fa-cog"></i> <span>Paramètres</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-workspace">
+            <!-- Topbar (Search & Actions) -->
+            <header class="topbar">
+                <!-- Mobile toggle for sidebar -->
+                <button class="menu-toggle mobile-only"
+                    onclick="document.querySelector('.sidebar').classList.toggle('active')">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="search-bar">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Rechercher une œuvre, un réalisateur...">
                 </div>
-                <div class="header-actions">
-                    <button id="theme-toggle" class="btn-icon" title="Changer le thème">
-                        <i class="fas fa-palette"></i>
+
+                <div class="topbar-actions">
+                    <select id="sort-filter" class="filter-select">
+                        <option value="date-desc">Plus récents</option>
+                        <option value="date-asc">Plus anciens</option>
+                        <option value="rating-desc">Meilleure note</option>
+                        <option value="rating-asc">Pire note</option>
+                        <option value="title-asc">A-Z Titre</option>
+                    </select>
+
+                    <button id="add-media-btn" class="btn-primary focus-glow">
+                        <i class="fas fa-plus"></i> <span class="desktop-text">Ajouter</span>
                     </button>
-                    <button id="stats-toggle" class="btn-icon" title="Statistiques">
-                        <i class="fas fa-chart-bar"></i>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div class="content-scroll">
+                <div class="content-header">
+                    <h2 id="current-category-title">Toute la collection</h2>
+                    <span id="media-counter" class="media-counter">0 œuvres</span>
+                </div>
+
+                <!-- Media Grid -->
+                <div id="media-grid" class="media-grid">
+                    <!-- Cards injected here -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state hidden">
+                    <div class="empty-illustration">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    <h3>Votre coffre-fort est vide</h3>
+                    <p>Commencez à archiver vos œuvres préférées. L'auto-remplissage magique s'occupe du reste !</p>
+                    <button class="btn-primary glow" onclick="openAddModal()">
+                        <i class="fas fa-magic"></i> Découvrir l'ajout
                     </button>
                 </div>
             </div>
-        </div>
-    </header>
+        </main>
+    </div>
 
-    <!-- Theme Selector Modal -->
-    <div id="theme-modal" class="modal hidden">
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
         <div class="modal-content">
             <div class="modal-header">
-                <h2><i class="fas fa-palette"></i> Choisir un thème</h2>
-                <button class="modal-close" onclick="closeThemeModal()">
+                <h2><i class="fas fa-cog"></i> Paramètres</h2>
+                <button class="modal-close" onclick="closeSettingsModal()">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <div class="theme-grid">
-                <button class="theme-card" data-theme="dark">
-                    <i class="fas fa-moon"></i>
-                    <span>Sombre</span>
-                </button>
-                <button class="theme-card" data-theme="light">
-                    <i class="fas fa-sun"></i>
-                    <span>Clair</span>
-                </button>
-                <button class="theme-card" data-theme="neon">
-                    <i class="fas fa-bolt"></i>
-                    <span>Néon</span>
-                </button>
-                <button class="theme-card" data-theme="monochrome">
-                    <i class="fas fa-circle-half-stroke"></i>
-                    <span>Monochrome</span>
-                </button>
-                <button class="theme-card" data-theme="royal">
-                    <i class="fas fa-crown"></i>
-                    <span>Royal</span>
-                </button>
-                <button class="theme-card" data-theme="vintage">
-                    <i class="fas fa-camera-retro"></i>
-                    <span>Vintage</span>
-                </button>
-                <button class="theme-card" data-theme="glassmorphism">
-                    <i class="fas fa-gem"></i>
-                    <span>Glassmorphism</span>
-                </button>
+
+            <div style="padding: 1.5rem;">
+                <!-- Section Thèmes -->
+                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;"><i
+                        class="fas fa-palette"></i> Apparence</h3>
+                <div class="themes-grid" style="padding: 0; margin-bottom: 2rem;">
+                    <button class="theme-card" data-theme="dark">
+                        <i class="fas fa-moon"></i> <span>Sombre</span>
+                    </button>
+                    <button class="theme-card" data-theme="light">
+                        <i class="fas fa-sun"></i> <span>Clair</span>
+                    </button>
+                    <button class="theme-card" data-theme="neon">
+                        <i class="fas fa-bolt"></i> <span>Néon</span>
+                    </button>
+                    <button class="theme-card" data-theme="glassmorphism">
+                        <i class="fas fa-gem"></i> <span>Glassmorphism</span>
+                    </button>
+                </div>
+
+                <!-- Section Données -->
+                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;"><i
+                        class="fas fa-database"></i> Gestion des données</h3>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 2rem;">
+                    <p style="color:var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">Vos données sont
+                        stockées 100% sur votre appareil. Vous pouvez les sauvegarder manuellement ici.</p>
+                    <button id="btn-export" class="btn-secondary" style="justify-content: center;">
+                        <i class="fas fa-download"></i> Sauvegarder (Exporter JSON)
+                    </button>
+                    <input type="file" id="file-import" accept=".json" style="display:none;">
+                    <button id="btn-import" class="btn-secondary" style="justify-content: center;">
+                        <i class="fas fa-upload"></i> Restaurer (Importer JSON)
+                    </button>
+                    <button class="btn-secondary"
+                        style="justify-content: center; color: var(--danger-color); border-color: rgba(239,68,68,0.3);"
+                        onclick="records.clearAllData() && location.reload()">
+                        <i class="fas fa-trash-alt"></i> Tout effacer
+                    </button>
+                </div>
+
+                <!-- Section Confidentialité -->
+                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;"><i
+                        class="fas fa-shield-alt"></i> À propos</h3>
+                <a href="#" onclick="showPrivacyInfo(event)"
+                    style="display: block; padding: 1rem; background: var(--surface-light); border-radius: var(--border-radius-md); text-decoration: none; color: inherit; text-align: center;">
+                    <i class="fas fa-info-circle" style="color:var(--primary-color)"></i> Politique de confidentialité
+                </a>
             </div>
         </div>
     </div>
@@ -98,64 +205,6 @@
         </div>
     </div>
 
-    <!-- Main Content -->
-    <main class="main-content">
-        <div class="container">
-            <!-- Search & Filters -->
-            <div class="controls-section">
-                <div class="search-bar">
-                    <i class="fas fa-search"></i>
-                    <input type="text" id="search-input" placeholder="Rechercher un média...">
-                </div>
-                
-                <div class="filters">
-                    <select id="category-filter" class="filter-select">
-                        <option value="all">Toutes les catégories</option>
-                        <option value="Anime">Anime</option>
-                        <option value="Manga">Manga</option>
-                        <option value="Série">Série</option>
-                        <option value="Film">Film</option>
-                        <option value="Livre">Livre</option>
-                        <option value="Light Novel">Light Novel</option>
-                        <option value="Créateur de contenu">Créateur de contenu</option>
-                        <option value="Podcast">Podcast</option>
-                        <option value="BD/Comics">BD/Comics</option>
-                        <option value="Jeux vidéo">Jeux vidéo</option>
-                        <option value="Webtoon">Webtoon</option>
-                    </select>
-                    
-                    <select id="sort-filter" class="filter-select">
-                        <option value="date-desc">Plus récents</option>
-                        <option value="date-asc">Plus anciens</option>
-                        <option value="rating-desc">Meilleure note</option>
-                        <option value="rating-asc">Moins bonne note</option>
-                        <option value="title-asc">Titre (A-Z)</option>
-                        <option value="favorites">Favoris</option>
-                    </select>
-                    
-                    <button id="add-media-btn" class="btn-primary">
-                        <i class="fas fa-plus"></i> Ajouter un média
-                    </button>
-                </div>
-            </div>
-
-            <!-- Media Grid -->
-            <div id="media-grid" class="media-grid">
-                <!-- Media cards will be injected here -->
-            </div>
-            
-            <!-- Empty State -->
-            <div id="empty-state" class="empty-state hidden">
-                <i class="fas fa-inbox"></i>
-                <h3>Aucun média trouvé</h3>
-                <p>Commencez par ajouter votre premier média !</p>
-                <button class="btn-primary" onclick="openAddModal()">
-                    <i class="fas fa-plus"></i> Ajouter un média
-                </button>
-            </div>
-        </div>
-    </main>
-
     <!-- Add/Edit Media Modal -->
     <div id="media-modal" class="modal hidden">
         <div class="modal-content">
@@ -167,14 +216,7 @@
             </div>
             <form id="media-form" class="media-form">
                 <input type="hidden" id="media-id">
-                
-                <div class="form-group">
-                    <label for="media-title">
-                        <i class="fas fa-heading"></i> Titre *
-                    </label>
-                    <input type="text" id="media-title" required placeholder="Ex: One Piece">
-                </div>
-                
+
                 <div class="form-group">
                     <label for="media-category">
                         <i class="fas fa-tag"></i> Catégorie *
@@ -194,38 +236,54 @@
                         <option value="Webtoon">Webtoon</option>
                     </select>
                 </div>
-                
+
+                <div class="form-group" style="position: relative;">
+                    <label for="media-title">
+                        <i class="fas fa-heading"></i> Titre *
+                    </label>
+                    <input type="text" id="media-title" required placeholder="Ex: One Piece" autocomplete="off">
+                    <!-- Dropdown Jikan Suggestions -->
+                    <ul id="api-suggestions" class="suggestions-dropdown hidden"></ul>
+                </div>
+
+                <div class="form-group">
+                    <label for="media-image">
+                        <i class="fas fa-image"></i> URL de la Couverture
+                    </label>
+                    <input type="url" id="media-image" placeholder="https://exemple.com/image.jpg">
+                </div>
+
                 <div class="form-group">
                     <label for="media-rating">
-                        <i class="fas fa-star"></i> Note (/10)
+                        <i class="fas fa-star" style="color:var(--warning-color)"></i> Note (/10)
                     </label>
                     <div class="rating-input">
                         <input type="number" id="media-rating" min="0" max="10" step="0.1" value="5">
                         <span id="rating-display">5.0</span>
                     </div>
                 </div>
-                
+
                 <div class="form-group">
-                    <label for="media-image">
-                        <i class="fas fa-image"></i> URL de l'image
+                    <label for="media-synopsis">
+                        <i class="fas fa-align-left"></i> Synopsis / Description
                     </label>
-                    <input type="url" id="media-image" placeholder="https://exemple.com/image.jpg">
+                    <textarea id="media-synopsis" rows="3" placeholder="Résumé de l'œuvre..."></textarea>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="media-notes">
-                        <i class="fas fa-comment"></i> Notes personnelles
+                        <i class="fas fa-comment"></i> Avis & Notes personnelles
                     </label>
-                    <textarea id="media-notes" rows="3" placeholder="Vos impressions, commentaires..."></textarea>
+                    <textarea id="media-notes" rows="2" placeholder="Vos impressions, commentaires..."></textarea>
                 </div>
-                
-                <div class="form-group checkbox-group">
+
+                <div class="form-group checkbox-group" style="display: flex; gap: 20px;">
                     <label>
                         <input type="checkbox" id="media-favorite">
-                        <i class="fas fa-heart"></i> Marquer comme favori
+                        <i class="fas fa-star" style="color:var(--warning-color)"></i> Favori
                     </label>
                 </div>
-                
+
                 <div class="form-actions">
                     <button type="button" class="btn-secondary" onclick="closeMediaModal()">
                         <i class="fas fa-times"></i> Annuler
@@ -242,9 +300,8 @@
     <footer class="footer">
         <div class="container">
             <p>
-                <i class="fas fa-lock"></i> 
-                LoreVault - Toutes vos données sont stockées localement dans votre navigateur.
-                <a href="#" onclick="showPrivacyInfo(event)">En savoir plus</a>
+                <i class="fas fa-shield-alt" style="color:var(--success-color)"></i>
+                LoreVault - Votre collection privée, 100% hors ligne.
             </p>
         </div>
     </footer>
@@ -262,4 +319,5 @@
         }
     </script>
 </body>
+
 </html>
